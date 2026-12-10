@@ -46,7 +46,7 @@ public class ModuleMain extends XposedModule {
         if (!"android".equals(param.getPackageName())) return;
         if (!param.isFirstPackage()) return;
 
-        ClassLoader cl = param.getClassLoader();
+        ClassLoader cl = param.getDefaultClassLoader();
         if (cl == null) return;
 
         try {
