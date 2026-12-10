@@ -16,7 +16,7 @@ import io.github.libxposed.api.XposedModule;
  * grammatical gender) are persisted even when a per-app night mode is also set.
  *
  * Bug: in updateFromImpl, after copying the modified record into the pending-
- * write record, the code short-circuits — once night-mode changed, the locale
+ * write record, the code short-circuits — once night mode changed, the locale
  * and gender copies are skipped. Google Maps and YouTube set a per-app night
  * mode, so their locale never reaches disk and is reset on every reboot.
  *
@@ -37,53 +37,39 @@ public class ModuleMain extends XposedModule {
 
     @Override
     public void onModuleLoaded(@NonNull ModuleLoadedParam param) {
-        Log.i(TAG, "onModuleLoaded: process=" + param.getProcessName());
-        try {
-            log(Log.INFO, TAG, "onModuleLoaded in " + param.getProcessName()
-                    + " framework=" + getFrameworkName()
-                    + " version=" + getFrameworkVersion()
-                    + " api=" + getApiVersion());
-        } catch (Throwable t) {
-            Log.w(TAG, "framework-info failed", t);
-        }
+        log(Log.INFO, TAG, "onModuleLoaded in " + param.getProcessName()
+                + " framework=" + getFrameworkName()
+                + " version=" + getFrameworkVersion()
+                + " api=" + getApiVersion());
     }
 
     @Override
-    public void onPackageLoaded(@NonNull PackageLoadedParam param) {
-        String pkg = param.getPackageName();
-        Log.i(TAG, "onPackageLoaded: pkg=" + pkg
-                + " isFirst=" + safeIsFirst(param));
-        log(Log.INFO, TAG, "onPackageLoaded pkg=" + pkg);
+    public void onSystemServerLoaded(@NonNull SystemServerLoadedParam param) {
+        log(Log.INFO, TAG, "onSystemServerLoaded");
+        installHook(param.getClassLoader());
+    }
 
+    private void installHook(ClassLoader cl) {
         if (hooked) {
             log(Log.INFO, TAG, "already hooked, skipping");
             return;
         }
-
-        if (!"android".equals(pkg) && !"system".equals(pkg)) {
-            log(Log.INFO, TAG, "not system_server package, skipping");
-            return;
-        }
-
-        ClassLoader cl = param.getDefaultClassLoader();
         if (cl == null) {
-            log(Log.WARN, TAG, "default classloader is null, aborting");
+            log(Log.WARN, TAG, "classloader is null, aborting");
             return;
         }
-        log(Log.INFO, TAG, "classloader=" + cl);
 
         try {
-            log(Log.INFO, TAG, "loading " + PCP_CLASS);
+            log(Log.INFO, TAG, "classloader=" + cl);
             Class<?> pcp = Class.forName(PCP_CLASS, false, cl);
             log(Log.INFO, TAG, "loaded " + pcp);
 
-            log(Log.INFO, TAG, "loading " + RECORD_CLASS);
             Class<?> recordCls = Class.forName(RECORD_CLASS, false, cl);
             log(Log.INFO, TAG, "loaded " + recordCls);
 
             Method target = findUpdateFromImpl(pcp);
             if (target == null) {
-                log(Log.ERROR, TAG, "updateFromImpl(String,int,*) NOT found — listing methods:");
+                log(Log.ERROR, TAG, "updateFromImpl(String,int,*) NOT found — methods:");
                 for (Method m : pcp.getDeclaredMethods()) {
                     log(Log.WARN, TAG, "  " + m.toString());
                 }
@@ -94,8 +80,6 @@ public class ModuleMain extends XposedModule {
             final Field fLock         = accessible(pcp, "mLock");
             final Field fModified     = accessible(pcp, "mModified");
             final Field fPendingWrite = accessible(pcp, "mPendingWrite");
-            final Field fRecName      = accessible(recordCls, "mName");
-            final Field fRecUserId    = accessible(recordCls, "mUserId");
             final Field fRecLocales   = accessible(recordCls, "mLocales");
             final Field fRecGender    = accessibleOrNull(recordCls, "mGrammaticalGender");
             log(Log.INFO, TAG, "resolved fields; gender field present=" + (fRecGender != null));
@@ -152,11 +136,6 @@ public class ModuleMain extends XposedModule {
         } catch (Throwable t) {
             log(Log.ERROR, TAG, "install failed", t);
         }
-    }
-
-    private static String safeIsFirst(PackageLoadedParam param) {
-        try { return String.valueOf(param.isFirstPackage()); }
-        catch (Throwable t) { return "?"; }
     }
 
     private static Method findUpdateFromImpl(Class<?> cls) {
