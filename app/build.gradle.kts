@@ -4,12 +4,12 @@ plugins {
     alias(libs.plugins.agp.app)
 }
 
-val keystoreB64: String? = System.getenv("SIGNING_KEYSTORE_BASE64")
-val storePassword: String? = System.getenv("SIGNING_STORE_PASSWORD")
-val keyAlias: String? = System.getenv("SIGNING_KEY_ALIAS")
-val keyPassword: String? = System.getenv("SIGNING_KEY_PASSWORD")
+val envKeystoreB64:     String? = System.getenv("SIGNING_KEYSTORE_BASE64")
+val envStorePassword:   String? = System.getenv("SIGNING_STORE_PASSWORD")
+val envKeyAlias:        String? = System.getenv("SIGNING_KEY_ALIAS")
+val envKeyPassword:     String? = System.getenv("SIGNING_KEY_PASSWORD")
 
-val resolvedKeystore: File? = keystoreB64?.takeIf { it.isNotBlank() }?.let { b64 ->
+val resolvedKeystore: File? = envKeystoreB64?.takeIf { it.isNotBlank() }?.let { b64 ->
     val out = layout.buildDirectory.file("signing/release.keystore").get().asFile
     out.parentFile.mkdirs()
     out.writeBytes(Base64.getDecoder().decode(b64.replace("\\s".toRegex(), "")))
@@ -32,10 +32,10 @@ android {
     signingConfigs {
         if (resolvedKeystore != null) {
             create("release") {
-                storeFile = resolvedKeystore
-                this.storePassword = storePassword
-                this.keyAlias = keyAlias
-                this.keyPassword = keyPassword
+                storeFile     = resolvedKeystore
+                storePassword = envStorePassword
+                keyAlias      = envKeyAlias
+                keyPassword   = envKeyPassword
                 enableV1Signing = true
                 enableV2Signing = true
                 enableV3Signing = true
