@@ -51,11 +51,9 @@ public class ModuleMain extends XposedModule {
     @Override
     public void onPackageLoaded(@NonNull PackageLoadedParam param) {
         String pkg = param.getPackageName();
-        String proc;
-        try { proc = param.getProcessName(); } catch (Throwable t) { proc = "?"; }
-        Log.i(TAG, "onPackageLoaded: pkg=" + pkg + " process=" + proc
+        Log.i(TAG, "onPackageLoaded: pkg=" + pkg
                 + " isFirst=" + safeIsFirst(param));
-        log(Log.INFO, TAG, "onPackageLoaded pkg=" + pkg + " process=" + proc);
+        log(Log.INFO, TAG, "onPackageLoaded pkg=" + pkg);
 
         if (hooked) {
             log(Log.INFO, TAG, "already hooked, skipping");
