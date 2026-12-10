@@ -44,8 +44,8 @@ public class ModuleMain extends XposedModule {
     }
 
     @Override
-    public void onSystemServerLoaded(@NonNull SystemServerLoadedParam param) {
-        log(Log.INFO, TAG, "onSystemServerLoaded");
+    public void onSystemServerStarting(@NonNull SystemServerStartingParam param) {
+        log(Log.INFO, TAG, "onSystemServerStarting");
         installHook(param.getClassLoader());
     }
 
