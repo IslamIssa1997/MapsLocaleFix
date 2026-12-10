@@ -9,7 +9,6 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Map;
 
-import io.github.libxposed.api.XposedInterface;
 import io.github.libxposed.api.XposedModule;
 
 /**
@@ -36,19 +35,17 @@ public class ModuleMain extends XposedModule {
 
     private boolean hooked;
 
-    public ModuleMain(@NonNull XposedInterface base,
-                      @NonNull ModuleLoadedParam param) {
-        super(base, param);
-        Log.i(TAG, "ctor: process=" + param.getProcessName());
-    }
-
     @Override
     public void onModuleLoaded(@NonNull ModuleLoadedParam param) {
-        Log.i(TAG, "onModuleLoaded: process=" + param.getProcessName()
-                + " framework=" + getFrameworkName()
-                + " version=" + getFrameworkVersion()
-                + " api=" + getApiVersion());
-        log(Log.INFO, TAG, "onModuleLoaded in " + param.getProcessName());
+        Log.i(TAG, "onModuleLoaded: process=" + param.getProcessName());
+        try {
+            log(Log.INFO, TAG, "onModuleLoaded in " + param.getProcessName()
+                    + " framework=" + getFrameworkName()
+                    + " version=" + getFrameworkVersion()
+                    + " api=" + getApiVersion());
+        } catch (Throwable t) {
+            Log.w(TAG, "framework-info failed", t);
+        }
     }
 
     @Override
